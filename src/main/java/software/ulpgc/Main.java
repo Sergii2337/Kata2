@@ -2,50 +2,48 @@ package software.ulpgc;
 
 import software.ulpgc.io.FileGameLoader;
 import software.ulpgc.io.GameLoader;
+import software.ulpgc.io.ResourceGameLoader;
 import software.ulpgc.io.SummaryWriter;
-import software.ulpgc.io.UrlGameLoader;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.OutputStream;
-import java.net.URI;
-import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 public class Main {
 
-    private static final String RESOURCES = "src/main/resources/";
-    private static final String GAMES_URL =
-            "https://raw.githubusercontent.com/Sergii2337/kata2/main/src/main/resources/games.csv";
+    public static void main(String[] args) {
+        System.out.println("--- Recurso TSV -> consola ---");
+        show(new ResourceGameLoader("/games.tsv", "\t"), System.out);
 
-    public static void main(String[] args) throws IOException {
+        System.out.println("--- Recurso CSV -> consola ---");
+        show(new ResourceGameLoader("/games.csv", ";"), System.out);
+
         System.out.println("--- Fichero TSV -> consola ---");
-        show(new FileGameLoader(new File(RESOURCES + "games.tsv")), System.out);
+        show(new FileGameLoader(new File("src/main/resources/games.tsv"), "\t"), System.out);
 
-        System.out.println("--- URL CSV -> consola ---");
-        show(new UrlGameLoader(URI.create(GAMES_URL).toURL()), System.out);
+        System.out.println("--- Recurso TSV -> memoria ---");
+        ByteArrayOutputStream memory = new ByteArrayOutputStream();
+        show(new ResourceGameLoader("/games.tsv", "\t"), memory);
+        String summaryInMemory = memory.toString(StandardCharsets.UTF_8);
+        System.out.print(summaryInMemory);
+        System.out.println("Bytes guardados en memoria: " + memory.size());
 
-        System.out.println("--- Fichero TSV -> summary.txt ---");
-        try (OutputStream file = new FileOutputStream("summary.txt")) {
-            show(new FileGameLoader(new File(RESOURCES + "games.tsv")), file);
-        }
-        System.out.println("Resumen escrito en summary.txt");
+        System.out.println("--- Recurso reordenado -> consola ---");
+        show(new ResourceGameLoader("/games_reordered.tsv", "\t"), System.out);
 
-        System.out.println("--- Fichero reordenado -> consola ---");
-        show(new FileGameLoader(new File(RESOURCES + "games_reordered.tsv")), System.out);
+        System.out.println("--- Recurso inexistente ---");
+        show(new ResourceGameLoader("/noexiste.tsv", "\t"), System.out);
 
-        System.out.println("--- Ruta inexistente ---");
-        show(new FileGameLoader(new File(RESOURCES + "noexiste.tsv")), System.out);
+        System.out.println("--- Fichero inexistente ---");
+        show(new FileGameLoader(new File("src/main/resources/noexiste.tsv"), "\t"), System.out);
 
-        System.out.println("--- URL inexistente ---");
-        show(new UrlGameLoader(URI.create(GAMES_URL.replace("games.csv", "noexiste.csv")).toURL()), System.out);
-
-        System.out.println("--- Fichero vacío ---");
-        show(new FileGameLoader(new File(RESOURCES + "empty.tsv")), System.out);
+        System.out.println("--- Recurso vacío ---");
+        show(new ResourceGameLoader("/empty.tsv", "\t"), System.out);
 
         System.out.println("--- Fila mal formada ---");
-        show(new FileGameLoader(new File(RESOURCES + "malformed.tsv")), System.out);
+        show(new ResourceGameLoader("/malformed.tsv", "\t"), System.out);
     }
 
     private static void show(GameLoader loader, OutputStream destination) {

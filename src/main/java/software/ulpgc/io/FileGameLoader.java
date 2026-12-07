@@ -2,38 +2,40 @@ package software.ulpgc.io;
 
 import software.ulpgc.model.Game;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 public class FileGameLoader implements GameLoader {
 
     private final File file;
+    private final String separator;
 
-    public FileGameLoader(File file) {
+    public FileGameLoader(File file, String separator) {
         this.file = file;
-    }
-
-    private Game toGame(String line) {
-        try {
-            String[] columns = line.split("\t");
-            int year = Integer.parseInt(columns[1]);
-            return new Game(columns[0], year, columns[2], columns[3]);
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid line: " + line, e);
-        }
+        this.separator = separator;
     }
 
     @Override
     public List<Game> loadAllGames() {
         try (InputStream is = new FileInputStream(file)) {
-            String content = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-            return content.lines().skip(1).map(this::toGame).toList();
+            Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8);
+            return reader.readAllLines().stream()
+                    .skip(1)
+                    .map(this::toGame)
+                    .toList();
         } catch (IOException e) {
-            throw new RuntimeException("Cannot read games file: " + file.getPath(), e);
+            throw new UncheckedIOException("Cannot read games resource: " + file, e);
+        }
+    }
+
+    private Game toGame(String line) {
+        try {
+            String[] columns = line.split(separator);
+            int year = Integer.parseInt(columns[1]);
+            return new Game(columns[0], year, columns[2], columns[3]);
+        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+            throw new IllegalArgumentException("Invalid line: " + line, e);
         }
     }
 }

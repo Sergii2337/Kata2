@@ -20,12 +20,12 @@ public class SummaryWriter {
 
     public void showSummary() {
         try {
-            Writer writer = new OutputStreamWriter(destination, StandardCharsets.UTF_8);
+            Writer wr = new OutputStreamWriter(destination, StandardCharsets.UTF_8);
             String summary = summaryGames.entrySet().stream().sorted(Map.Entry.comparingByKey())
                     .map(e -> e.getKey() + ": " + e.getValue())
                     .collect(Collectors.joining("\n", "" ,"\n"));
-            writer.write(summary);
-            writer.flush();
+            wr.write(summary);
+            wr.flush();
         } catch (IOException e) {
             throw new RuntimeException("Cannot write the summary", e);
         }
