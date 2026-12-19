@@ -12,37 +12,29 @@ import java.util.List;
 
 public class ResourceGameLoader implements GameLoader {
 
-    private final String resourceName;
+    private final String fileName;
     private final String separator;
+    private final GameParser parser;
 
-    public ResourceGameLoader(String resourceName, String separator) {
-        this.resourceName = resourceName;
-        this.separator = separator;
+    public ResourceGameLoader(GameParser parser, String fileName, String sep) {
+        this.parser = parser;
+        this.fileName = fileName;
+        this.separator = sep;
     }
 
     @Override
     public List<Game> loadAllGames() {
-        InputStream resource = getClass().getResourceAsStream(resourceName);
-        if (resource == null) {
-            throw new IllegalArgumentException("Resource not found: " + resourceName);
+        InputStream stream = ResourceGameLoader.class.getResourceAsStream(fileName);
+        if (stream == null) {
+            throw new IllegalArgumentException("Recurso no encontrado: " + fileName);
         }
-        try (Reader reader = new InputStreamReader(resource, StandardCharsets.UTF_8)) {
+        try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             return reader.readAllLines().stream()
                     .skip(1)
-                    .map(this::toGame)
+                    .map(l -> parser.toGame(l, separator))
                     .toList();
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read games resource: " + resourceName, e);
-        }
-    }
-
-    private Game toGame(String line) {
-        try {
-            String[] columns = line.split(separator);
-            int year = Integer.parseInt(columns[1]);
-            return new Game(columns[0], year, columns[2], columns[3]);
-        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-            throw new IllegalArgumentException("Invalid line: " + line, e);
+            throw new UncheckedIOException("No se pudo leer el recurso: " + fileName, e);
         }
     }
 }
